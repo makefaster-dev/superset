@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import logging
+import mimetypes
 import os
 from typing import cast, Iterable, Optional
 from wsgiref.types import StartResponse, WSGIApplication, WSGIEnvironment
@@ -24,7 +25,7 @@ from wsgiref.types import StartResponse, WSGIApplication, WSGIEnvironment
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from flask import Flask, Response
+from flask import Flask, request, Response
 from werkzeug.exceptions import NotFound
 
 from superset.extensions.cache_middleware import ExtensionCacheMiddleware
@@ -121,8 +122,47 @@ def create_app(
 
 
 class SupersetApp(Flask):
+    #: Extensions for which the frontend build emits pre-compressed
+    #: ``.br``/``.gz`` siblings (see superset-frontend/scripts/
+    #: precompress-assets.js). Serving those beats compressing per request:
+    #: the siblings are compressed at maximum quality once at build time.
+    PRECOMPRESSED_EXTENSIONS = (
+        ".js",
+        ".css",
+        ".svg",
+        ".json",
+        ".geojson",
+        ".html",
+        ".map",
+    )
+
+    def _send_precompressed_static_file(self, filename: str) -> Response | None:
+        """Serve a pre-compressed sibling of a static file when one exists
+        and the client accepts that encoding. Returns None when no sibling
+        applies so the caller can fall back to the plain file.
+        """
+        if not filename.endswith(self.PRECOMPRESSED_EXTENSIONS):
+            return None
+        accepted = request.accept_encodings
+        for encoding, suffix in (("br", ".br"), ("gzip", ".gz")):
+            if encoding not in accepted:
+                continue
+            try:
+                response = super().send_static_file(filename + suffix)
+            except NotFound:
+                continue
+            # Report the original file's type, not the sibling's
+            response.content_type = (
+                mimetypes.guess_type(filename)[0] or "application/octet-stream"
+            )
+            response.headers["Content-Encoding"] = encoding
+            response.vary.add("Accept-Encoding")
+            return response
+        return None
+
     def send_static_file(self, filename: str) -> Response:
-        """Override to prevent webpack hot-update 404s from spamming logs.
+        """Override to serve pre-compressed assets and to prevent webpack
+        hot-update 404s from spamming logs.
 
         Webpack HMR can create race conditions where the browser requests
         hot-update files that no longer exist. Return 204 instead of 404
@@ -138,6 +178,9 @@ class SupersetApp(Flask):
                     filename,
                 )
                 return Response("", status=204)  # No Content
+        precompressed = self._send_precompressed_static_file(filename)
+        if precompressed is not None:
+            return precompressed
         return super().send_static_file(filename)
 
     def _is_database_up_to_date(self) -> bool:

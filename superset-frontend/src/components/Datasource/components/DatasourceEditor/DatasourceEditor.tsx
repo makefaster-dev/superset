@@ -74,7 +74,7 @@ import {
   Typography,
   Label,
 } from '@superset-ui/core/components';
-import { FilterableTable } from 'src/components';
+import { FilterableTable } from 'src/components/FilterableTable';
 import {
   executeQuery,
   formatQuery,

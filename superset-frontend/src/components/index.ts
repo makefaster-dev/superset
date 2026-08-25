@@ -17,7 +17,10 @@
  * under the License.
  */
 export * from './CopyToClipboard';
-export * from './FilterableTable';
+// FilterableTable and GridTable are intentionally NOT re-exported here: they
+// pull the ag-grid libraries, and re-exporting them from this barrel would
+// drag that payload into every bundle that imports any component from it.
+// Import them from 'src/components/FilterableTable' / 'src/components/GridTable'.
 export * from './AlteredSliceTag';
 export {
   ListView,
@@ -38,7 +41,6 @@ export * from './ErrorMessage';
 export { ImportModal, type ImportModelsModalProps } from './ImportModal';
 export { ErrorBoundary, type ErrorBoundaryProps } from './ErrorBoundary';
 export * from './GenericLink';
-export { GridTable, type TableProps } from './GridTable';
 export * from './Tag';
 export * from './TagsList';
 export { CreatedInfo, ModifiedInfo, type AuditInfoProps } from './AuditInfo';
