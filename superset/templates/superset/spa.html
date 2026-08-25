@@ -80,7 +80,8 @@
             (mode !== 'default' && window.matchMedia('(prefers-color-scheme: dark)').matches);
           if (shouldBeDark) {
             var s = document.createElement('style');
-            s.textContent = 'body{background:{{ dark_theme_bg }};color:#fff}';
+            s.textContent = 'body{background:{{ dark_theme_bg }};color:#fff}' +
+              '#static-nav-shell{background:{{ dark_theme_bg }} !important;border-bottom-color:rgba(255,255,255,0.12) !important}';
             document.head.appendChild(s);
           }
         } catch(e) {}
@@ -143,6 +144,28 @@
       <div id="app" data-bootstrap="{{ bootstrap_data }}">
         {% set tokens = theme_tokens | default({}) %}
         {% set spinner_style = "width: 70px; height: auto; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);" %}
+
+        {% if not standalone_mode and entry != 'embedded' %}
+          {#
+            Static navigation shell: paints the brand bar (the page's largest
+            contentful element) directly from HTML instead of waiting for the
+            app bundle to mount it, so first meaningful paint does not depend
+            on JavaScript. React replaces this with the real navigation when
+            it mounts at the same coordinates.
+          #}
+          {% set shell_logo = appbuilder.app_icon if appbuilder else '/static/assets/images/superset-logo-horiz.png' %}
+          <div
+            id="static-nav-shell"
+            style="position: absolute; top: 0; left: 0; right: 0; height: 60px; background: {{ tokens.colorBgContainer | default('#fff') }}; border-bottom: 1px solid {{ tokens.colorBorderSecondary | default('#f0f0f0') }};"
+          >
+            <img
+              src="{{ '' if shell_logo.startswith('http') else assets_prefix }}{{ shell_logo }}"
+              alt=""
+              height="24"
+              style="height: 24px; margin: 18px 16px;"
+            />
+          </div>
+        {% endif %}
 
         {% if spinner_svg %}
           <!-- Inline SVG: Either custom theme SVG or default spinner -->
