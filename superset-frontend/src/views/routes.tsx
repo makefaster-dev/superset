@@ -19,18 +19,32 @@
 
 import { FeatureFlag, isFeatureEnabled } from '@superset-ui/core';
 import {
-  lazy,
+  lazy as reactLazy,
   ComponentType,
   ComponentProps,
   LazyExoticComponent,
 } from 'react';
 import { isUserAdmin } from 'src/dashboard/util/permissionUtils';
 import getBootstrapData from 'src/utils/getBootstrapData';
+import { ensurePluginsLoaded } from 'src/setup/deferredPluginSetup';
 import { stripAppRoot } from 'src/utils/navigationUtils';
 import { RoutePaths } from './routePaths';
 
 // not lazy loaded since this is the home page.
 import Home from 'src/pages/Home';
+
+/**
+ * Chart-plugin registration is loaded off the boot path (see
+ * src/setup/deferredPluginSetup.ts), so every lazy page waits for it before
+ * rendering: page modules may read the chart registries as soon as they
+ * evaluate.
+ */
+const lazy = <T extends ComponentType<any>>(
+  factory: () => Promise<{ default: T }>,
+): LazyExoticComponent<T> =>
+  reactLazy(() =>
+    Promise.all([factory(), ensurePluginsLoaded()]).then(([module]) => module),
+  );
 
 const ChartCreation = lazy(
   () =>

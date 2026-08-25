@@ -33,7 +33,6 @@ import {
 import Switchboard from '@superset-ui/switchboard';
 import getBootstrapData, { applicationRoot } from 'src/utils/getBootstrapData';
 import initPreamble from 'src/preamble';
-import { setupAGGridModules } from '@superset-ui/core/components/ThemedAgGridReact';
 import setupClient from 'src/setup/setupClient';
 import { useUiConfig } from 'src/components/UiConfigContext';
 import { store, USER_LOADED } from 'src/views/store';
@@ -52,9 +51,10 @@ import { validateMessageEvent } from './originValidation';
 
 // Defer plugin setup until after the language pack loads to prevent t() calls in
 // plugin control panel configs from being cached in English before translations are ready.
-// Dynamic imports (webpackMode: "eager") keep modules in the same bundle chunk but defer
-// their evaluation until after initPreamble() resolves, so module-level t() calls in plugin
-// control panels and setup code run only after translations are available.
+// The imports are async chunks: they keep the boot bundle small, and their
+// evaluation happens only after initPreamble() resolves, so module-level t()
+// calls in plugin control panels and setup code run only after translations
+// are available.
 function loadPlugins() {
   return initPreamble()
     .catch(err => {
@@ -64,11 +64,19 @@ function loadPlugins() {
       );
     })
     .then(async () => {
-      const [{ default: setupPlugins }, { default: setupCodeOverrides }] =
-        await Promise.all([
-          import(/* webpackMode: "eager" */ 'src/setup/setupPlugins'),
-          import(/* webpackMode: "eager" */ 'src/setup/setupCodeOverrides'),
-        ]);
+      const [
+        { default: setupPlugins },
+        { default: setupCodeOverrides },
+        { setupAGGridModules },
+      ] = await Promise.all([
+        import(/* webpackChunkName: "pluginSetup" */ 'src/setup/setupPlugins'),
+        import(
+          /* webpackChunkName: "codeOverrides" */ 'src/setup/setupCodeOverrides'
+        ),
+        import(
+          /* webpackChunkName: "agGridSetup" */ '@superset-ui/core/components/ThemedAgGridReact'
+        ),
+      ]);
       setupPlugins();
       setupCodeOverrides({ embedded: true });
       setupAGGridModules();

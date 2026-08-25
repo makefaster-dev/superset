@@ -33,14 +33,13 @@ import {
 import { bindActionCreators } from 'redux';
 import { css, useTheme } from '@apache-superset/core/theme';
 import { Flex, Layout, Loading } from '@superset-ui/core/components';
-import { setupAGGridModules } from '@superset-ui/core/components/ThemedAgGridReact';
 import { ErrorBoundary } from 'src/components';
 import MobileRouteGuard from 'src/components/MobileRouteGuard';
 import MenuWrapper from 'src/features/home/Menu';
 import getBootstrapData, { applicationRoot } from 'src/utils/getBootstrapData';
 import ToastContainer from 'src/components/MessageToasts/ToastContainer';
 import setupApp from 'src/setup/setupApp';
-import setupPlugins from 'src/setup/setupPlugins';
+import { scheduleDeferredPluginSetup } from 'src/setup/deferredPluginSetup';
 import { routes, isFrontendRoute } from 'src/views/routes';
 import { Logger, LOG_ACTIONS_SPA_NAVIGATION } from 'src/logger/LogUtils';
 import setupCodeOverrides from 'src/setup/setupCodeOverrides';
@@ -56,9 +55,10 @@ import { RootContextProviders } from './RootContextProviders';
 import { ScrollToTop } from './ScrollToTop';
 
 setupApp();
-setupPlugins();
 setupCodeOverrides();
-setupAGGridModules();
+// Chart plugins and ag-grid modules are heavy and not needed for first
+// paint; they are registered from a deferred chunk right after boot.
+scheduleDeferredPluginSetup();
 
 const bootstrapData = getBootstrapData();
 
