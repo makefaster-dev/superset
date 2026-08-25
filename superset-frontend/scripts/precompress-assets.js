@@ -32,10 +32,23 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const os = require('os');
-const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
+const {
+  Worker,
+  isMainThread,
+  parentPort,
+  workerData,
+} = require('worker_threads');
 
 const ASSETS_DIR = path.resolve(__dirname, '../../superset/static/assets');
-const EXTENSIONS = new Set(['.js', '.css', '.svg', '.json', '.geojson', '.html', '.map']);
+const EXTENSIONS = new Set([
+  '.js',
+  '.css',
+  '.svg',
+  '.json',
+  '.geojson',
+  '.html',
+  '.map',
+]);
 const MIN_SIZE = 4096; // compressing tiny files is not worth a request's time
 
 function listFiles(dir) {
@@ -87,9 +100,7 @@ if (!isMainThread) {
     process.exit(0);
   }
   const files = listFiles(ASSETS_DIR).filter(
-    f =>
-      EXTENSIONS.has(path.extname(f)) &&
-      fs.statSync(f).size >= MIN_SIZE,
+    f => EXTENSIONS.has(path.extname(f)) && fs.statSync(f).size >= MIN_SIZE,
   );
   const workers = Math.max(1, Math.min(os.cpus().length, 8));
   const buckets = Array.from({ length: workers }, () => []);
