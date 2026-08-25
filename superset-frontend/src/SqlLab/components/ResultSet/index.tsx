@@ -39,11 +39,8 @@ import {
   Input,
   Label,
 } from '@superset-ui/core/components';
-import {
-  CopyToClipboard,
-  FilterableTable,
-  ErrorMessageWithStackTrace,
-} from 'src/components';
+import { CopyToClipboard, ErrorMessageWithStackTrace } from 'src/components';
+import { FilterableTable } from 'src/components/FilterableTable';
 import type { GridThemeOverrides } from 'src/components/GridTable/types';
 import { buildResultsGridThemeOverrides } from './buildResultsGridThemeOverrides';
 import { nanoid } from 'nanoid';

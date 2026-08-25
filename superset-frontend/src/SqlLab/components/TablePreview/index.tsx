@@ -34,11 +34,8 @@ import {
 import AutoSizer from 'react-virtualized-auto-sizer';
 import { Icons } from '@superset-ui/core/components/Icons';
 import type { SqlLabRootState } from 'src/SqlLab/types';
-import {
-  CopyToClipboard,
-  ErrorMessageWithStackTrace,
-  FilterableTable,
-} from 'src/components';
+import { CopyToClipboard, ErrorMessageWithStackTrace } from 'src/components';
+import { FilterableTable } from 'src/components/FilterableTable';
 import Tabs from '@superset-ui/core/components/Tabs';
 import {
   tableApiUtil,
